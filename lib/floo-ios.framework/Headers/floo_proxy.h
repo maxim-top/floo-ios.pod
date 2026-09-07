@@ -3545,6 +3545,18 @@ NSString* ObjcGetErrorMessage(BMXErrorCode errorCode);
 - (void)deleteConversationWithConversationId:(long long)conversationId synchronize:(BOOL)synchronize;
 - (void)deleteConversationWithConversationId:(long long)conversationId;
 /**
+ * @brief 置顶会话
+ */
+- (BMXErrorCode)pinConversationWithConversationId:(long long)conversationId;
+/**
+ * @brief 取消置顶会话
+ */
+- (BMXErrorCode)unpinConversationWithConversationId:(long long)conversationId;
+/**
+ * @brief 获取置顶会话id列表
+ */
+- (BMXErrorCode)getPinnedConversationList:(ListOfLongLong*)conversationIds;
+/**
  * @brief 打开一个会话
  * @param conversationId 需要打开的会话的会话id
  * @param type 会话的类型，单聊还是群聊。
@@ -3724,6 +3736,18 @@ NSString* ObjcGetErrorMessage(BMXErrorCode errorCode);
  */
 - (void)deleteConversationWithConversationId:(long long)conversationId synchronize:(BOOL)synchronize completion:(void (^)(BMXError *aError)) resBlock;
 - (void)deleteConversationWithConversationId:(long long)conversationId completion:(void (^)(BMXError *aError)) resBlock;
+/**
+ * @brief 置顶会话
+ */
+- (void)pinConversationWithConversationId:(long long)conversationId completion:(void (^)(BMXError *aError))resBlock;
+/**
+ * @brief 取消置顶会话
+ */
+- (void)unpinConversationWithConversationId:(long long)conversationId completion:(void (^)(BMXError *aError))resBlock;
+/**
+ * @brief 获取置顶会话id列表
+ */
+- (void)getPinnedConversationListWithCompletion:(void (^)(ListOfLongLong *res, BMXError *aError))resBlock;
 /**
  * @brief 获取所有会话
  * @return BMXConversationList
