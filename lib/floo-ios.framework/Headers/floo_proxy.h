@@ -9,6 +9,7 @@
  * ----------------------------------------------------------------------------- */
 
 #import <Foundation/Foundation.h>
+#import <UIKit/UIKit.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -3232,6 +3233,8 @@ NSString* ObjcGetErrorMessage(BMXErrorCode errorCode);
  **/
 - (void)groupShareFileDidUpdated:(BMXGroup *)group
                       sharedFile:(BMXGroupSharedFile *)sharedFile;
+@optional
+- (void)groupPinnedMessagesUpdated:(long long)groupId content:(NSString *)content;
 
 
 
@@ -6399,6 +6402,15 @@ NSString* ObjcGetErrorMessage(BMXErrorCode errorCode);
    * @param listener 群组变化监听者
    **/
 - (void)removeGroupListener:(id<BMXGroupServiceProtocol>)listener;
+/** 群消息置顶 SDK 接口；response 为服务器完整 JSON，completion 在主线程回调。 */
+- (void)getPinnedMessagesWithGroupId:(long long)groupId completion:(void (^)(NSString *response, BMXError *error))completion;
+- (void)pinMessageWithGroupId:(long long)groupId
+                    messageId:(long long)messageId
+ expectedReplacedMessageId:(long long)expectedReplacedMessageId
+                   completion:(void (^)(NSString *response, BMXError *error))completion;
+- (void)unpinMessageWithGroupId:(long long)groupId
+                      messageId:(long long)messageId
+                     completion:(void (^)(NSString *response, BMXError *error))completion;
 
 @end
 
@@ -7610,6 +7622,95 @@ NSString* ObjcGetErrorMessage(BMXErrorCode errorCode);
 - (void)set:(int)i val:(BMXRTCRoom*)val;
 - (void)dealloc;
 @end
+
+// Card-message bridge.
+NS_ASSUME_NONNULL_BEGIN
+
+typedef NS_ENUM(NSInteger, BMXCardItemType) {
+    BMXCardItemTypeText = 0,
+    BMXCardItemTypeImage,
+    BMXCardItemTypeVoice,
+    BMXCardItemTypeVideo,
+    BMXCardItemTypeFile,
+};
+
+typedef NS_ENUM(NSInteger, BMXCardItemTransferStatus) {
+    BMXCardItemTransferStatusNotStart = 0,
+    BMXCardItemTransferStatusTransferring,
+    BMXCardItemTransferStatusSuccess,
+    BMXCardItemTransferStatusFailed,
+    BMXCardItemTransferStatusCanceled,
+};
+
+@interface BMXCardItem : NSObject
+
+@property (nonatomic, copy, readonly) NSString *itemId;
+@property (nonatomic, assign, readonly) BMXCardItemType type;
+@property (nonatomic, copy, readonly) NSString *text;
+@property (nonatomic, copy, readonly) NSString *localPath;
+@property (nonatomic, copy, readonly) NSString *remoteUrl;
+@property (nonatomic, copy, readonly) NSString *displayName;
+@property (nonatomic, copy, readonly) NSString *mimeType;
+@property (nonatomic, assign, readonly) long long fileLength;
+@property (nonatomic, assign, readonly) NSInteger duration;
+@property (nonatomic, assign, readonly) CGSize mediaSize;
+@property (nonatomic, copy, readonly) NSString *thumbnailPath;
+@property (nonatomic, copy, readonly) NSString *thumbnailUrl;
+@property (nonatomic, assign, readonly) BMXCardItemTransferStatus transferStatus;
+@property (nonatomic, assign, readonly) BOOL usesPlaceholder;
+
++ (UIImage *)defaultPlaceholderImage;
+
++ (nullable instancetype)textItemWithId:(NSString *)itemId text:(NSString *)text;
++ (nullable instancetype)imageItemWithId:(NSString *)itemId
+                                    path:(NSString *)path
+                             displayName:(NSString *)displayName
+                                mimeType:(NSString *)mimeType
+                                    size:(CGSize)size;
++ (nullable instancetype)voiceItemWithId:(NSString *)itemId
+                                    path:(NSString *)path
+                             displayName:(NSString *)displayName
+                                mimeType:(NSString *)mimeType
+                                duration:(NSInteger)duration;
++ (nullable instancetype)videoItemWithId:(NSString *)itemId
+                                    path:(NSString *)path
+                             displayName:(NSString *)displayName
+                                mimeType:(NSString *)mimeType
+                                duration:(NSInteger)duration
+                                    size:(CGSize)size
+                           thumbnailPath:(nullable NSString *)thumbnailPath;
++ (nullable instancetype)fileItemWithId:(NSString *)itemId
+                                   path:(NSString *)path
+                            displayName:(NSString *)displayName
+                               mimeType:(NSString *)mimeType;
+
+@end
+
+@interface BMXMessage (BMXCardMessage)
+
++ (nullable BMXMessage *)bmx_cardMessageWithFrom:(long long)from
+                                               to:(long long)to
+                                             type:(BMXMessage_MessageType)type
+                                   conversationId:(long long)conversationId
+                                         contents:(NSArray<BMXCardItem *> *)contents;
+- (BOOL)bmx_isCardMessage;
+- (NSArray<BMXCardItem *> *)bmx_cardContents;
+
+@end
+
+
+@interface BMXChatService (BMXCardMessage)
+
+- (void)bmx_sendCardMessageWithMsg:(BMXMessage *)message;
+- (void)bmx_prepareCardMessageWithMsg:(BMXMessage *)message;
+- (void)bmx_retryCardMessageWithMsg:(BMXMessage *)message;
+- (void)bmx_cancelCardTransferWithMsg:(BMXMessage *)message;
+- (BOOL)bmx_isCardMessageReady:(BMXMessage *)message;
+
+@end
+
+
+NS_ASSUME_NONNULL_END
 
 #ifdef __cplusplus
 }
